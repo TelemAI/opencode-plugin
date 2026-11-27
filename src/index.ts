@@ -492,12 +492,22 @@ function line(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s*\n\s*/g, " ") : ""
 }
 
+function imageSize(row: any): string {
+  const width = row?.image_width
+  const height = row?.image_height
+  const whole = (n: unknown) => Number.isInteger(n) && (n as number) > 0
+  return whole(width) && whole(height) ? ` (${width}x${height})` : ""
+}
+
 // One result row. URL is the only required field, so it anchors the row;
 // everything else is a labelled line that appears only when it carries content.
 function renderRow(provider: string, row: any): string {
   const lines = [`[${provider}] URL: ${line(row?.url)}`]
   const title = line(row?.title)
   if (title) lines.push(`Title: ${title}`)
+  // WSRB: an image search's row carries the original image and its size.
+  const image = line(row?.image_url)
+  if (image) lines.push(`Image: ${image}${imageSize(row)}`)
   const summary = line(row?.summary)
   if (summary) lines.push(`Summary: ${summary}`)
 
@@ -1609,8 +1619,10 @@ export const TelemPlugin: Plugin = async ({ client, directory }, options?: Plugi
             .string()
             .optional()
             .describe(
-              "Optional. Set it only when the answer must come from one site: linkedin, reddit, " +
-                "or x (twitter is also accepted). Leave it unset otherwise.",
+              "Optional. Set it to linkedin, reddit or x (twitter is also accepted) only when the " +
+              "answer must come from that site, or to images for an image search: at most 20 results, " +
+              "no published_after or published_before, and each result adds the image URL and its size. " +
+              "Leave it unset otherwise.",
             ),
           published_after: tool.schema
             .string()
